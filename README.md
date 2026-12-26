@@ -144,6 +144,29 @@ Open-Meteo context is frozen and score-neutral; audio, radio, and social are not
 ingested. Graph-unavailable is an explicit failure state, never a fabricated
 fallback.
 
+## Decentralized compute track (Nosana)
+
+The production LLM brain runs on [Nosana](https://nosana.com) inference
+(`qwen/qwen4-35b-a3b-basalt-ada` via an OpenAI-compatible endpoint), with the
+scripted brain as the deterministic fallback. Every completed assessment
+persists an Arweave receipt; six production receipts — three baseline, three
+post-fix — are pinned in the public verifier:
+
+```bash
+node scripts/verify-nosana.mjs   # fetches and verifies all six, no credentials
+```
+
+On 26 December 2026 the first production runs exposed a duplicate-write
+defect: a retried provider attempt could persist three review rows for one
+assessment. `350d3db` made every model-facing tool side-effect-free and
+centralised persistence in `finish()`; the same-day retest produced one
+review and one audit entry per run (median pipeline-to-receipt 20.6 s →
+11.9 s) with identical scores and evidence. A receipt proves what came out,
+not whether it should be signed — the retest A6108 draft misattributes flood
+warning FW1 and was left pending for a human. Full record:
+[docs/execution-log.md](docs/execution-log.md) and
+[docs/nosana-entry-plan.md](docs/nosana-entry-plan.md).
+
 ## Architecture
 
 ```
@@ -168,7 +191,7 @@ apps/web        Next.js · defence workspace, stories, lab, landing · session b
 apps/agent      Express · brief generation and case state · graph sidecar client · road agent · SQLite artifacts
 packages/shared shared domain/API types
 bench/          measurement instruments (see docs/baseline-measurement.md)
-scripts/        venue startup · SSO rehearsal · refusal probe · witness QR · DB bootstrap · secret scan
+scripts/        venue startup · SSO rehearsal · refusal probe · witness QR · DB bootstrap · secret scan · Nosana receipt verifier
 docs/           vision · architecture · design · deployment · proof · pilot scope · hackathon evidence
 graphs/         runtime graph stores (not in Git)
 deploy/ fly/    VPS + Caddy compose, and Fly.io configs
@@ -252,6 +275,7 @@ install issue, not a sidecar result — do not report it as a failing test.
 | [ops.md](docs/ops.md) | hosting, sign-in for testers, troubleshooting |
 | [pilot-one-pager.md](docs/pilot-one-pager.md) · [defence-prime-sample-onboarding.md](docs/defence-prime-sample-onboarding.md) | pilot scope and the guided team exercise |
 | [hackathon-turingdb-defense.md](docs/hackathon-turingdb-defense.md) · [hackathon-nebius-nvidia.md](docs/hackathon-nebius-nvidia.md) · [edth-submission-pack.md](docs/edth-submission-pack.md) | track alignment and submission evidence |
+| [nosana-entry-plan.md](docs/nosana-entry-plan.md) | Decentralize AI Hackathon evidence, rollout record and receipt IDs |
 
 Keep secrets and private customer data out of the repo, browser, public
 artifacts, and logs. Pre-commit runs lint-staged and a secret scan.
