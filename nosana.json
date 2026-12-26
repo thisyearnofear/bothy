@@ -26,7 +26,7 @@
         "env": {
           "PORT": "8787",
           "AGENT_HOST": "0.0.0.0",
-          "WEB_ORIGIN": "https://bothy.app",
+          "WEB_ORIGIN": "https://bothy.trustfall.xyz",
           "ARWEAVE_HOST": "arweave.net",
           "ARWEAVE_GATEWAY": "https://arweave.net"
         }
