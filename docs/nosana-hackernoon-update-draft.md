@@ -1,5 +1,14 @@
 # I Asked My AI Agent for One Road Warning. It Filed Three.
 
+> **Post-submission status (26 Dec, late):** submitted text below is unchanged.
+> Since submission the attribution fix has shipped: warning lines now name
+> their issuing source, `finish()` flags unsupported issuers via
+> `verify:attribution`, and the A6108 rerun
+> `a-flood-r-A6108-1798314022756` names the Environment Agency correctly
+> (receipt block 2,070,724). The verifier now pins seven receipts. If editors
+> request changes, update the "all six" count and the FW1 paragraph to point
+> at the sequel post (`docs/nosana-follow-up-posts.md`).
+
 ![Cover: A printer feeds a winding road into a snowy pass](https://cdn.hackernoon.com/images/WyGACc1m94aFr3zMekufNhiMxIP2-of83fr4.jpeg)
 
 You press Print. Nothing happens.

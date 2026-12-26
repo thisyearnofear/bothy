@@ -149,11 +149,11 @@ fallback.
 The production LLM brain runs on [Nosana](https://nosana.com) inference
 (`qwen/qwen4-35b-a3b-basalt-ada` via an OpenAI-compatible endpoint), with the
 scripted brain as the deterministic fallback. Every completed assessment
-persists an Arweave receipt; six production receipts — three baseline, three
-post-fix — are pinned in the public verifier:
+persists an Arweave receipt; seven production receipts — three baseline,
+four after the two fixes — are pinned in the public verifier:
 
 ```bash
-node scripts/verify-nosana.mjs   # fetches and verifies all six, no credentials
+node scripts/verify-nosana.mjs   # fetches and verifies all seven, no credentials
 ```
 
 On 26 December 2026 the first production runs exposed a duplicate-write

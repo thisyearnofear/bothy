@@ -126,8 +126,8 @@ SQLite, as above.
 |------|----------------|
 | `apps/agent/src/server.ts` | Express API (routes below) |
 | `apps/agent/src/agent/loop.ts` | the hand-rolled 5-phase loop |
-| `apps/agent/src/agent/tools.ts` | the 6 narrow, auditable tools |
-| `apps/agent/src/agent/scripted.ts` / `llm.ts` | swappable "brains" |
+| `apps/agent/src/agent/tools.ts` | the narrow, auditable read tools + `ReviewSchema` |
+| `apps/agent/src/agent/scripted.ts` / `llm.ts` / `strands.ts` / `attribution.ts` | swappable "brains" + the issuer-attribution guard |
 | `apps/agent/src/engine/risk.ts` | deterministic risk score engine + timeline |
 | `apps/agent/src/engine/seedData.ts` | demo scenarios (live + backtest) |
 | `apps/agent/src/repo.ts` | data-access layer (map rows → domain types) |
@@ -152,11 +152,13 @@ runAssessment({ scenario, routeId?, at, engine })
 | tool | side effect | purpose |
 |------|-------------|---------|
 | `get_live_weather_snapshot` | read | latest operator-persisted Open-Meteo context; non-evidentiary and score-neutral |
-| `get_weather_warning` | read | active Met Office warnings |
+| `get_weather_warning` | read | active weather warnings; each line names its issuing source |
 | `get_road_disruptions` | read | closures / disrupts / plough status |
 | `search_incidents` | read | route / hazard / geo filter → semantic rank |
 | `get_route_characteristics` | read | gradient, exposure, ploughing, actors |
 | `get_traffic_speed` | read | traffic-speed / congestion drop (roadmap §3 — a new timeline beat that precedes closures) |
+| `get_blast_radius` | read | pinned catalogue-only exposure read (defence track) |
+| `replay_at` | read | time-travel catalogue read at a past commit (defence track) |
 | `draft_public_warning` | read | template draft from engine score |
 | `create_human_review` | none — validated proposal | the model's only exit: validates input against `ReviewSchema` and returns a proposal; never writes |
 
@@ -167,7 +169,11 @@ nothing: it validates the input against `ReviewSchema` and returns a proposal.
 Persistence is centralised in `finish()` in `apps/agent/src/agent/loop.ts`,
 which writes exactly one pending assessment and one audit entry per completed
 assessment; a failed provider attempt discards its proposal with it.
-Notifications are queued only after human approval.
+Before persisting, `finish()` also runs the attribution guard
+(`attribution.ts`): any warning issuer named in the draft or causal chain
+with no supporting source in the evidence ledger is flagged
+`verify:attribution` in the tool trace — surfaced to the reviewer, never
+rewritten. Notifications are queued only after human approval.
 
 ## Brains
 

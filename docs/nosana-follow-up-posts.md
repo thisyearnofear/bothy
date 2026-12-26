@@ -81,7 +81,7 @@ falsifiability itself the story. Nobody else in the field offers judges a
    report discrepancies. A claim that survives attempted falsification is the
    strongest thing we can publish.
 
-**Evidence:** verifier output capture, Arweave gateway links for all six txs,
+**Evidence:** verifier output capture, Arweave gateway links for all seven txs,
 the tamper-fail output. All already exist; no new paid runs needed.
 
 **Tags:** same six sponsored tags. Consider leading with `ai-provenance` if it
