@@ -165,9 +165,11 @@ Two items surfaced by the incident and its same-day production retest (see
   superseded/withdrawn state linking duplicate drafts, with revision history on
   the case page.
 - **Warning-source attribution.** The retest A6108 draft misattributed flood
-  warning FW1 to the Met Office instead of the Environment Agency. Pass the
-  issuing agency through the `get_weather_warning` output and validate
-  attribution against the evidence ledger before queueing a draft.
+  warning FW1 to the Met Office instead of the Environment Agency. Implemented
+  locally (awaiting deploy + production rerun): `get_weather_warning` now names
+  each warning's issuing source, tool descriptions are issuer-neutral, and
+  `finish()` flags any draft issuer with no supporting ledger source via
+  `verify:attribution` in the tool trace — the draft itself is never rewritten.
 
 ## Intake filter (the rubric every candidate is scored against)
 
