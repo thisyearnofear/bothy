@@ -138,20 +138,53 @@ for (const p of PAGES) {
     entry.checks["focus-visible-present"] = focusVisible;
     if (!focusVisible) entry.issues.push("first Tab press shows no visible focus outline");
 
-    // 3. reduced-motion: entrance animations must not leave content invisible
-    const invisible = await page.evaluate(() => {
+    // 3. reduced-motion: entrance animations must not leave content invisible.
+    // The scan runs under reduced motion (the worst case), but low opacity on
+    // its own is not proof of a frozen animation — the citation-share meter
+    // deliberately mutes trailing segments in every mode. So each offender is
+    // re-measured under normal motion and only flagged when normal motion
+    // renders it clearly visible: motion-dependent invisibility is the defect,
+    // not intentional muting.
+    const lowOpacity = await page.evaluate(() => {
       const bad = [];
       for (const el of document.querySelectorAll("main *")) {
         const s = getComputedStyle(el);
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;
         if (el.matches(":disabled") || el.closest("fieldset:disabled") || el.getAttribute("aria-disabled") === "true") continue;
-        if (parseFloat(s.opacity) < 0.5 && !el.closest("[aria-hidden]")) bad.push(el.tagName + "." + String(el.className).slice(0, 40));
+        if (parseFloat(s.opacity) < 0.5 && !el.closest("[aria-hidden]")) {
+          const path = [];
+          for (let n = el; n && n.tagName !== "MAIN"; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n));
+          bad.push({ label: el.tagName + "." + String(el.className).slice(0, 40), path, opacity: parseFloat(s.opacity) });
+        }
       }
       return bad;
     });
-    entry.checks["reduced-motion-safe"] = invisible.length === 0;
-    if (invisible.length) entry.issues.push(`elements stuck at low opacity under reduced motion: ${invisible.slice(0, 5).join(", ")}`);
+    let motionStuck = lowOpacity;
+    if (lowOpacity.length) {
+      const ctxN = await browser.newContext({ viewport: { width, height: 900 } });
+      const pageN = await ctxN.newPage();
+      await pageN.goto(BASE + p.path, { waitUntil: "networkidle", timeout: 30000 }).catch(() => {});
+      await pageN.waitForSelector(p.wait, { timeout: 15000 }).catch(() => {});
+      await pageN.waitForTimeout(3000); // let entrance animations finish
+      const normalOpacities = await pageN.evaluate(
+        (paths) =>
+          paths.map((path) => {
+            let n = document.querySelector("main");
+            for (const i of path) n = n?.children[i];
+            return n ? parseFloat(getComputedStyle(n).opacity) : null;
+          }),
+        lowOpacity.map((b) => b.path)
+      );
+      await ctxN.close();
+      motionStuck = lowOpacity.filter((b, i) => {
+        const n = normalOpacities[i];
+        // Missing in the normal-motion pass means we cannot exonerate it.
+        return n == null || n - b.opacity > 0.15;
+      });
+    }
+    entry.checks["reduced-motion-safe"] = motionStuck.length === 0;
+    if (motionStuck.length) entry.issues.push(`elements stuck at low opacity under reduced motion: ${motionStuck.slice(0, 5).map((b) => b.label).join(", ")}`);
 
     // 4. images load — let lazy images kicked off during the scroll pass settle,
     // then only flag ones that actually errored (complete && no pixels). An
