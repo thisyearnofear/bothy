@@ -1,65 +1,107 @@
-<!-- DRAFT v2 (restructured 26 Dec 2026) — publish by 30 Dec 2026, well ahead of the 5 Jan deadline.
-     BEFORE PUBLISHING: fill the three [PHASE 1: …] placeholders from the Nosana LLM runs
-     (docs/nosana-entry-plan.md Phase 1/3) and delete this comment. Do NOT publish with brackets.
-     Tags: decentralize-ai-hackathon #gpu-marketplace #ai-inference #ai-agents #open-source-gpu-cloud
-     Never include any API keys, DATABASE_URL, or ARWEAVE_JWK anywhere in the post. -->
+# I Asked My AI Agent for One Road Warning. It Filed Three.
 
-# Every claim Bothy makes can be re-run on decentralized compute — and checked against an anchored receipt
+![Cover: A printer feeds a winding road into a snowy pass](https://cdn.hackernoon.com/images/WyGACc1m94aFr3zMekufNhiMxIP2-of83fr4.jpeg)
 
-*Agents, but accountable: ranked, evidence-backed winter-access and supply-chain disruption intelligence, deployed on Nosana.*
+You press Print. Nothing happens.
 
-Bothy is selected for the Decentralized Compute Track (Round 2) of the Decentralized AI Hackathon. This update is the proof-of-work: our agent service, running live on Nosana right now — not a screenshot of a plan.
+You give the printer a generous ten seconds. You press Print again. Someone at the next desk leans over and helpfully presses it a third time.
 
-**Live Nosana deployment:** https://deploy.nosana.com/deployments/Hbuyy4otHPgkrXzFE9YfBaFRz835mkYsjuQuTZ5VGt8R
-**Live endpoint (26 Dec 2026 – 5 Jan 2027 window):** https://3Wsvd8KswgMQ6qkm7UHV7SgZS6KLJp6rCgjoKKBqc8G3.node.k8s.prd.nos.ci/api/health
+Then the machine wakes up.
 
-## The 60-second judge path
+Three copies in the tray. Usually you keep one and recycle the other two. But what if the numbers on the copies are different?
 
-1. Hit the live endpoint above → `{"ok":true,"service":"bothy-agent"}`.
-2. Open production Bothy (https://bothy.trustfall.xyz) and run the anonymous cited-brief preview — no sign-in needed.
-3. Verify a production assessment anchored on Arweave: https://bothy.trustfall.xyz/case/a-flood-r-A6108-1793402244148
-4. Reproduce it yourself: `docker pull ghcr.io/thisyearnofear/bothy-agent && docker run -p 8787:8787 -e PORT=8787 -e AGENT_HOST=0.0.0.0 ghcr.io/thisyearnofear/bothy-agent`
+*I build Bothy, and Nosana provided $70 in hackathon compute credits. I used AI to help research and draft this story, test the code, and make the illustrations and demo.*
 
-## Proof, with numbers
+## Which one would you sign?
 
-| Check | Result |
-|---|---|
-| Nosana deployment | App ID `Hbuyy4otHPgkrXzFE9YfBaFRz835mkYsjuQuTZ5VGt8R`, RTX 3060 @ $0.05/h, 1 replica, 288h timeout cap |
-| Time to healthy | 503 "Service Initializing" → 200 in ~90 s on first run; <1 min on restart |
-| `GET /api/health` | 200 `{"ok":true,"service":"bothy-agent"}` |
-| `GET /api/llm` | 200, provider list + fallback mode reported honestly |
-| On-chain job record | Job-list and job-stop transactions linked from the deployment page (Solscan) |
-| Credits | $70.00 claimed; balance unchanged after the proof runs (minutes of $0.05/h compute) |
-| Model runs on Nosana inference | [PHASE 1: N briefs, tokens, total cost from the usage API] |
-| Model serving (Phase 1) | [PHASE 1: model id, $/1M tokens, latency] |
+Bothy is an open-source agent for people who have to make a call about a road in bad weather. Think of a duty officer trying to weigh a snow warning, a sudden drop in traffic speed and a report of drifting snow. A road closure could cost a home carer an hour on a detour. Leaving it open could strand them halfway up the pass.
 
-## How the compute is load-bearing
+[In November](https://hackernoon.com/bothy-building-verifiable-ai-decisions-with-arweave-receipts) I wrote about giving that officer a way to check whether a draft had changed. I said I'd try running the AI part on Nosana next.
 
-This isn't a container parked on a GPU for a badge. Two Nosana surfaces do work in the loop:
+On 26 December, I replayed a winter scenario on the A66 at Stainmore. At 18:40, traffic had slowed from 60 to 18 km/h. The drifting snow report came at 19:30. What should the officer know at 21:30?
 
-- **The agent deployment itself** runs Bothy's investigation API — health-checked, port-exposed, and live for the whole submission window under a hard timeout cap, so judges can poke it instead of trusting a screenshot.
-- **Nosana LLM Inference** (`https://inference.nosana.com/v1`, OpenAI-compatible) serves the model in Bothy's provider chain that drafts brief claim text. [PHASE 1: N production briefs drafted this way; citation checks deterministic and unchanged.] The chain is free-first with graceful degradation: if a model isn't being served, Bothy falls through to the next provider, then to its deterministic scripted brain — it never invents citations to fill a gap.
+Bothy gave me one answer on screen. In the review queue I found three.
 
-## What Bothy does
+I checked the other two test roads. Three records apiece. On the A5094, the [first draft](https://bothy.trustfall.xyz/case/a-live-r-A5094-1798297313663) and the [one I got back](https://bothy.trustfall.xyz/case/a-live-r-A5094-1798297321492) agreed on the risk score, 0.97. But the model's confidence had gone from 0.82 to 0.72.
 
-Given a scenario — a closed pass, a delayed shipment, a gallium supply shock — Bothy traces impact through versioned knowledge graphs and a Postgres evidence ledger: ranked findings, cited claims, witness packs pinned to exact graph revisions, and hash-only receipts anchored on Arweave that anyone can verify after the fact. No buyer-sensitive data goes on-chain; receipts are hashes.
+![Two pending A5094 dockets with the same 0.97 score but confidence of 0.82 and 0.72](https://cdn.hackernoon.com/images/WyGACc1m94aFr3zMekufNhiMxIP2-r093fvt.jpeg)
 
-## Credit discipline
+*Two of the three A5094 drafts. The risk engine scored the same evidence both times. Illustration: Bothy.*
 
-$70 goes a long way if you don't leave an "Infinite Strategy" deployment burning GPU-hours. Our rules: cheapest sufficient GPU (RTX 3060 at $0.05/h — this workload is an API + inference client, not training), replica count 1, a 288-hour timeout cap (worst case ≈ $14.40, planned manual stop 5 Jan), and per-token inference billing measured from Nosana's own usage API. [PHASE 1: total spent to publish date.]
+The printer had rewritten the letter between copies.
 
-## Honest limitations (below the fold, on purpose)
+Nobody received a warning. These were public and synthetic test scenarios, not travel advice. But I'd built a system that asked a human to take responsibility for a decision, then made them guess which draft was theirs.
 
-- The deployed Nosana container is agent-only: no `DATABASE_URL` and no graph sidecar inside it, by design. Job definitions are public (IPFS), so secrets never go in them — DB-backed endpoints correctly report unavailable there, while production (where the Neon DB and signing keys live server-side) serves the full loop.
-- Zetaris federation is currently inert: our former self-hosted federation host was decommissioned in December 2026 and no replacement is provisioned yet. Previews state that gap instead of faking data.
-- LLM drafting is assist-only. Final claims, citations, and approvals are deterministic code and named humans, respectively.
+**[Watch the 82-second walkthrough](https://www.youtube.com/watch?v=X6KwesEXXdk)** or [skip to the production retest at 0:50](https://youtu.be/X6KwesEXXdk?t=50).
 
-## Links
+## Who kept pressing Print?
 
-- Production: https://bothy.trustfall.xyz
-- Repo: https://github.com/thisyearnofear/bothy (`nosana.json` job definition + agent Dockerfile included)
-- Arweave anchor: https://arweave.net/tx/uy2raHTZgIsTw7KG9ZabR4wYQ1V_7tGp3SrrIwAT2NY
+Here's what I sent to Nosana. Bothy's production agent called `qwen/qwen4-35b-a3b-basalt-ada` through the Nosana Inference API. The model chose which tools to call, read the results and proposed wording, a rationale and a priority. That let me use a 35B-class model without running it on the server that holds the review queue.
 
-Thanks to Nosana and HackerNoon for the credits and the track. @nosana_ai @hackernoon
+Bothy calculated the score and assembled the evidence list. The model could see the prompt and tool results. It didn't have the database credentials or the key that signs receipts. It did have access to a tool called `create_human_review`.
 
-#decentralize-ai-hackathon #gpu-marketplace #ai-inference #ai-agents #open-source-gpu-cloud #developer-tools
+That last permission was enough.
+
+The first agent loop, Strands, called the tool. Bothy saved the draft. To check that the job was done, the loop looked for a field called `causal_chain` in the tool trace. I'd kept the trace short: route, confidence, priority. The field it was waiting for was never going to be there.
+
+**Copy one:** the write succeeded, but the loop thought it had failed.
+
+**Copy two:** the next provider was paused. The fallback adapter went back to Nosana, got another answer and saved it.
+
+**Copy three:** the code that wraps up every assessment saved that last answer again.
+
+Why not just add the missing field? That would have made the first loop stop sooner. It would still have left two places with permission to put paper in the tray.
+
+[The fix](https://github.com/thisyearnofear/bothy/commit/350d3db061e17c42e2304f39dba581df34e1118b) was to let the model loops propose drafts and give just the final step permission to queue one. If an attempt fails, its proposal goes with it. This handles retries inside one assessment. It doesn't stop two people in different browsers from requesting the same assessment.
+
+## Three roads, six runs
+
+First I ran the agent in a container with networking disabled. I replayed the three saved proposals through the real SDK and risk engine, with simulated model responses and a stand-in database that counted writes. The old code attempted nine review writes and nine audit entries. The patch attempted three of each.
+
+Then I deployed the fix and ran the same three cases again on Nosana. Same routes, same scenario times, same model. The scores and evidence lists matched across each pair. This time the database held **one new pending review and one creation audit per request**. No notifications went out.
+
+![Time to a receipt fell on all three roads; exact seconds in the table](https://cdn.hackernoon.com/images/WyGACc1m94aFr3zMekufNhiMxIP2-pfa3fa3.jpeg)
+
+*Three matched pairs, 26 December 2026. The clock stops before upload to Arweave. Chart: Bothy.*
+
+| Scenario | Before | After | Pending reviews | Arweave, before / after |
+|---|---:|---:|---:|---|
+| A66 winter | [26.975 s](https://bothy.trustfall.xyz/case/a-backtest-r-A66-1798297275461) | [13.627 s](https://bothy.trustfall.xyz/case/a-backtest-r-A66-1798300401939) | 3 to 1 | [Before](https://arweave.net/6NLzS02HaRmI0PAdd2ZtyglwzdeXdo7RTkVUEysKKYA) / [After](https://arweave.net/tft7Sn-TJyZF_rEzXli7xYs0pVJ6lF6STRR9iG6hXy0) |
+| A6108 flood | [20.556 s](https://bothy.trustfall.xyz/case/a-flood-r-A6108-1798297298709) | [11.865 s](https://bothy.trustfall.xyz/case/a-flood-r-A6108-1798300419579) | 3 to 1 | [Before](https://arweave.net/E8MtlcmchrZUTr7mkE8kUfP2fXfrH5IuKDL12muy7ig) / [After](https://arweave.net/wRGqVT3LsIiXScJouDt3s5n97gd_38dfz0E3b6sqCgk) |
+| A5094 live desk | [19.079 s](https://bothy.trustfall.xyz/case/a-live-r-A5094-1798297321492) | [11.654 s](https://bothy.trustfall.xyz/case/a-live-r-A5094-1798300437637) | 3 to 1 | [Before](https://arweave.net/TLNaAf4Fp5CNf3WLri-AVxkykMGhO11BX9_RTkxRf0E) / [After](https://arweave.net/wt9VVdSI_8JRP2WkAYuIT0iyY47WPhAzCPUhd9_4XxI) |
+
+The median fell from 20.556 to 11.865 seconds. I timed from `pipeline:start` to the timestamp on the generated receipt, before upload or blockchain confirmation. The review event itself moved across the database write in the patch, so it would have made a poor finish line.
+
+All three retests finished on the first provider attempt instead of the third. One attempt can include several calls to the model. With one pair per road, I wouldn't promise the same speed-up tomorrow.
+
+## The receipt that matched a mistake
+
+Try the [new A66 case](https://bothy.trustfall.xyz/case/a-backtest-r-A66-1798300401939). No sign-in. Click **Verify** beside the generated receipt. The browser calculates a fingerprint of the draft and its evidence and compares it with [the one on Arweave](https://arweave.net/tft7Sn-TJyZF_rEzXli7xYs0pVJ6lF6STRR9iG6hXy0). Look for **Matches the record on screen**.
+
+Now open [the A6108 flood record](https://bothy.trustfall.xyz/api/assessments/a-flood-r-A6108-1798300419579) and search for `FW1`.
+
+The draft says **Met Office**. The evidence says **Environment Agency**.
+
+The warning tool passed along the warning ID and the text, but left out the agency's name. The model supplied the wrong one. The receipt matches perfectly.
+
+That's the limit of a receipt. It can tell you what came out of the printer. It can't tell you whether to sign it.
+
+I left the draft pending. Next I'd pass the agency through with the warning ID and check the attribution against the evidence before a draft reaches the officer.
+
+## Check my work
+
+The [A66 trace](https://bothy.trustfall.xyz/api/assessments/a-backtest-r-A66-1798300401939) shows the five phases, the successful `engine:strands` attempt and one `create_human_review` entry. The trace is separate from the receipt. The receipt doesn't attest to which GPU ran the model or whether a human approved the warning.
+
+From the [Bothy repository](https://github.com/thisyearnofear/bothy), run [`node scripts/verify-nosana.mjs`](https://github.com/thisyearnofear/bothy/blob/da7909d/scripts/verify-nosana.mjs) with Node 22.18 or later. No package installation, account or new inference call is needed.
+
+The script checks all six returned assessments against their pinned Arweave transactions, then adds one exclamation mark to a copy of each draft in memory. All six originals matched. All six edited copies failed. The receipts landed in blocks 2,070,591 and 2,070,612. The three new transactions cost 0.008154534189 AR in total.
+
+## Where the credits went
+
+The inference rates I saw were $0.02 per million input tokens and $0.35 per million output tokens. The billing history showed 38 inference entries and 38 refunds during the first three runs. Those are account entries, not token counts. My runtime key can't read itemised usage, so I can't give you a defensible price per warning.
+
+I also [deployed the agent container on Nosana](https://deploy.nosana.com/deployments/Hbuyy4otHPgkrXzFE9YfBaFRz835mkYsjuQuTZ5VGt8R). App ID: `Hbuyy4otHPgkrXzFE9YfBaFRz835mkYsjuQuTZ5VGt8R`. The [health check](https://3Wsvd8KswgMQ6qkm7UHV7SgZS6KLJp6rCgjoKKBqc8G3.node.k8s.prd.nos.ci/api/health) returned 200 after about 90 seconds. That RTX 3060 replica cost $0.05 an hour. It hosted the container without a database or signing key. It didn't serve Qwen. The inference API did.
+
+Before the retest, the dashboard showed $69.46 in credits and $0.52 reserved for jobs. A reservation isn't a settled charge. The deployment uses the Infinite strategy, so I'm planning to stop it manually on 5 January.
+
+*I build [Bothy](https://bothy.trustfall.xyz). This is my Decentralize AI Hackathon progress update for the Nosana track. The scenarios are illustrative. The cover and figures are original, AI-assisted illustrations.*
