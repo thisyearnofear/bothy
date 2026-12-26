@@ -581,6 +581,21 @@ ssh nuncio-vultr 'docker ps --filter name=bothy --format "{{.Names}} {{.Status}}
 The agent should report `healthy`; the web container should be `Up` and return
 HTTP 200 on the checks above.
 
+### Backup (26 December 2026)
+
+Off-box backup lives on `snel-bot` at `~/bothy-backups/bothy-backup-20261226.tgz`
+(31 MB, mode 600 in a mode-700 directory; sha256 `aa4cb533…`). Contents: the
+`~/bothy` source tree with live config (`deploy/.env.production`, `.env.sso`,
+`invite.caddy`, `.invite-passphrase`), the `bothy_bothy-agent-data` and
+`bothy_bothy-idp-data` volumes (agent stopped briefly for a consistent SQLite
+copy), a runtime summary, and a sha256 manifest of `graphs/` (145 files) — the
+graph stores themselves are excluded (identical copies remain on nuncio and
+reproduce from the public pack per `graphs/README.md`). A copy also remains at
+`~/backups/bothy-backup-20261226.tgz` on nuncio. Refresh manually by rebuilding
+the same bundle on nuncio and streaming it to snel-bot, then verify the sha256
+matches on both ends. Treat the tarball as secret material: it contains live
+credentials and the IdP signing key.
+
 MapLibre 6 detail: Turbopack cannot emit the worker's sibling module from
 `import.meta.url`, so `predev`/`prebuild`
 (`apps/web/scripts/copy-maplibre-worker.mjs`) copies **both**

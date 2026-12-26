@@ -12,7 +12,11 @@ see `docs/ops.md`). Locally, the two large prebuilt graph stores
 (`supply_chain_deep`, `logistics_risk`, ~455 MB) were deleted to save space:
 identical copies (same file counts) remain on `nuncio-vultr` under `~/bothy/graphs/`
 and both stores reproduce from the public pack per `graphs/README.md`. The small
-`graphs/default` store was kept (it is not in that recipe).
+`graphs/default` store was kept (it is not in that recipe). Decision later the
+same day: stay inert on Zetaris/Ollama (no replacement host). First off-box
+Bothy backup taken to `snel-bot:~/bothy-backups/bothy-backup-20261226.tgz`
+(31 MB, sha256 verified both ends; source+config, both Docker volumes, graphs
+manifest — see `docs/ops.md` Backup).
 
 ## 1 November 2026: demo-readiness — sticky layout, anonymous cited-brief preview, live-Zetaris recording
 
