@@ -16,7 +16,8 @@ and both stores reproduce from the public pack per `graphs/README.md`. The small
 same day: stay inert on Zetaris/Ollama (no replacement host). First off-box
 Bothy backup taken to `snel-bot:~/bothy-backups/bothy-backup-20261226.tgz`
 (31 MB, sha256 verified both ends; source+config, both Docker volumes, graphs
-manifest — see `docs/ops.md` Backup).
+manifest — see `docs/ops.md` Backup). Restore drill passed same day; drill
+copy deleted, old Nov 1 tarball pruned.
 
 ## 1 November 2026: demo-readiness — sticky layout, anonymous cited-brief preview, live-Zetaris recording
 

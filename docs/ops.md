@@ -594,7 +594,10 @@ reproduce from the public pack per `graphs/README.md`). A copy also remains at
 `~/backups/bothy-backup-20261226.tgz` on nuncio. Refresh manually by rebuilding
 the same bundle on nuncio and streaming it to snel-bot, then verify the sha256
 matches on both ends. Treat the tarball as secret material: it contains live
-credentials and the IdP signing key.
+credentials and the IdP signing key. Restore drill passed the same day
+(extracted on snel-bot: source/config intact with 600 perms, SQLite
+`integrity_check: ok`, IdP JWK valid JSON, graphs manifest 146 files); the
+drill copy was deleted and the superseded Nov 1 tarball pruned from nuncio.
 
 MapLibre 6 detail: Turbopack cannot emit the worker's sibling module from
 `import.meta.url`, so `predev`/`prebuild`
