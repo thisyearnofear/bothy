@@ -1,38 +1,64 @@
-<!-- DRAFT — paste into HackerNoon and publish by 5 Jan 2027. Deployment link/App ID filled in 26 Dec 2026 after live proof run (deployment stopped).
+<!-- DRAFT v2 (restructured 26 Dec 2026) — publish by 30 Dec 2026, well ahead of the 5 Jan deadline.
+     BEFORE PUBLISHING: fill the three [PHASE 1: …] placeholders from the Nosana LLM runs
+     (docs/nosana-entry-plan.md Phase 1/3) and delete this comment. Do NOT publish with brackets.
      Tags: decentralize-ai-hackathon #gpu-marketplace #ai-inference #ai-agents #open-source-gpu-cloud
-     Do NOT include any API keys, DATABASE_URL, or ARWEAVE_JWK anywhere in the post. -->
+     Never include any API keys, DATABASE_URL, or ARWEAVE_JWK anywhere in the post. -->
 
-# Bothy on Nosana: accountable AI agents on decentralized compute
+# Every claim Bothy makes can be re-run on decentralized compute — and checked against an anchored receipt
 
-*Agents, but accountable — ranked, evidence-backed winter-access and supply-chain disruption intelligence.*
+*Agents, but accountable: ranked, evidence-backed winter-access and supply-chain disruption intelligence, deployed on Nosana.*
 
-Bothy is selected for the Decentralized Compute Track (Round 2) of the Decentralized AI Hackathon, and we're putting our Nosana compute credits to work this week.
+Bothy is selected for the Decentralized Compute Track (Round 2) of the Decentralized AI Hackathon. This update is the proof-of-work: our agent service, running live on Nosana right now — not a screenshot of a plan.
 
-## What we deployed
+**Live Nosana deployment:** https://deploy.nosana.com/deployments/Hbuyy4otHPgkrXzFE9YfBaFRz835mkYsjuQuTZ5VGt8R
+**Live endpoint (26 Dec 2026 – 5 Jan 2027 window):** https://3Wsvd8KswgMQ6qkm7UHV7SgZS6KLJp6rCgjoKKBqc8G3.node.k8s.prd.nos.ci/api/health
 
-Our agent service — the investigation engine behind Bothy — packaged as a container (`ghcr.io/thisyearnofear/bothy-agent`) and deployed on Nosana from the job definition in our repo (`nosana.json`). The container exposes its health endpoint (`GET /api/health`), so judges and anyone following along can verify the deployment is live, not just claimed.
+## The 60-second judge path
 
-**Nosana deployment:** https://deploy.nosana.com/deployments/Hbuyy4otHPgkrXzFE9YfBaFRz835mkYsjuQuTZ5VGt8R (App ID `Hbuyy4otHPgkrXzFE9YfBaFRz835mkYsjuQuTZ5VGt8R`, RTX 3060 at $0.05/h — deployed 26 Dec 2026, proof checks run, then stopped to conserve credits; the endpoint is offline by design after the proof window).
+1. Hit the live endpoint above → `{"ok":true,"service":"bothy-agent"}`.
+2. Open production Bothy (https://bothy.trustfall.xyz) and run the anonymous cited-brief preview — no sign-in needed.
+3. Verify a production assessment anchored on Arweave: https://bothy.trustfall.xyz/case/a-flood-r-A6108-1793402244148
+4. Reproduce it yourself: `docker pull ghcr.io/thisyearnofear/bothy-agent && docker run -p 8787:8787 -e PORT=8787 -e AGENT_HOST=0.0.0.0 ghcr.io/thisyearnofear/bothy-agent`
 
-Proof results from the live deployment, unedited: `GET /api/health` → 200 `{"ok":true,"service":"bothy-agent"}`; `GET /api/llm` → 200, listing the free Qwen provider with `scripted: true` (deterministic fallback, no keys in the job). DB-backed scenarios returned 503 ("road catalogue unavailable") and the graph bridge reported unavailable — exactly as designed for a secret-free, sidecar-free agent-only container, and stated here rather than hidden.
+## Proof, with numbers
 
-Architecture notes, honestly stated:
+| Check | Result |
+|---|---|
+| Nosana deployment | App ID `Hbuyy4otHPgkrXzFE9YfBaFRz835mkYsjuQuTZ5VGt8R`, RTX 3060 @ $0.05/h, 1 replica, 288h timeout cap |
+| Time to healthy | 503 "Service Initializing" → 200 in ~90 s on first run; <1 min on restart |
+| `GET /api/health` | 200 `{"ok":true,"service":"bothy-agent"}` |
+| `GET /api/llm` | 200, provider list + fallback mode reported honestly |
+| On-chain job record | Job-list and job-stop transactions linked from the deployment page (Solscan) |
+| Credits | $70.00 claimed; balance unchanged after the proof runs (minutes of $0.05/h compute) |
+| Model runs on Nosana inference | [PHASE 1: N briefs, tokens, total cost from the usage API] |
+| Model serving (Phase 1) | [PHASE 1: model id, $/1M tokens, latency] |
 
-- The agent runs its deterministic, evidence-backed scoring locally; LLM providers are external and optional — with no keys configured, assessments degrade gracefully to a scripted brain rather than failing or faking citations. The Nosana deployment uses that mode on purpose: no secrets in a public job definition (ever — see below).
-- `DATABASE_URL` and wallet keys are **not** in `nosana.json`: job definitions are published to public IPFS, so a key there would be a leaked private key. Receipt anchoring to Arweave stays on our production deployment, where the wallet lives in a server-local env file. A production-anchored assessment you can verify yourself: https://bothy.trustfall.xyz/case/a-flood-r-A6108-1793402244148 (Arweave tx `uy2raHTZgIsTw7KG9ZabR4wYQ1V_7tGp3SrrIwAT2NY` — check: https://arweave.net/tx/uy2raHTZgIsTw7KG9ZabR4wYQ1V_7tGp3SrrIwAT2NY).
-- We deliberately retired our previous self-hosted federation host in December and are running this deployment inert on that front rather than pretending otherwise. Accountable agents should be accountable about their own stack, too.
+## How the compute is load-bearing
 
-## Credit discipline
+This isn't a container parked on a GPU for a badge. Two Nosana surfaces do work in the loop:
 
-$70 of credits goes a long way *if* you don't leave an "Infinite Strategy" deployment burning GPU-hours. Our settings: **Replica Count = 1**, the cheapest GPU market on the board (RTX 3060, $0.05/h — this workload is an API container, not GPU inference, so paying for a 5090 would be theatre), and we stopped the deployment minutes after the proof-of-work checks passed. Balance afterwards: still $70.00. Minutes-long proof runs, not 24/7.
+- **The agent deployment itself** runs Bothy's investigation API — health-checked, port-exposed, and live for the whole submission window under a hard timeout cap, so judges can poke it instead of trusting a screenshot.
+- **Nosana LLM Inference** (`https://inference.nosana.com/v1`, OpenAI-compatible) serves the model in Bothy's provider chain that drafts brief claim text. [PHASE 1: N production briefs drafted this way; citation checks deterministic and unchanged.] The chain is free-first with graceful degradation: if a model isn't being served, Bothy falls through to the next provider, then to its deterministic scripted brain — it never invents citations to fill a gap.
 
 ## What Bothy does
 
-Given a scenario (a closed pass, a delayed shipment, a gallium supply shock), Bothy traces impact through versioned knowledge graphs and a Postgres evidence ledger: ranked findings, cited claims, witness packs with pinned graph revisions, and hash-anchored receipts on Arweave that anyone can verify after the fact. Live production demo: https://bothy.trustfall.xyz
+Given a scenario — a closed pass, a delayed shipment, a gallium supply shock — Bothy traces impact through versioned knowledge graphs and a Postgres evidence ledger: ranked findings, cited claims, witness packs pinned to exact graph revisions, and hash-only receipts anchored on Arweave that anyone can verify after the fact. No buyer-sensitive data goes on-chain; receipts are hashes.
 
-Repo: https://github.com/thisyearnofear/bothy
+## Credit discipline
 
-Next milestones: hardened reproducible one-liner (`docker pull …/bothy-agent && docker run`), and a proper model-serving deployment once the assessment chain needs dedicated GPU inference rather than external providers.
+$70 goes a long way if you don't leave an "Infinite Strategy" deployment burning GPU-hours. Our rules: cheapest sufficient GPU (RTX 3060 at $0.05/h — this workload is an API + inference client, not training), replica count 1, a 288-hour timeout cap (worst case ≈ $14.40, planned manual stop 5 Jan), and per-token inference billing measured from Nosana's own usage API. [PHASE 1: total spent to publish date.]
+
+## Honest limitations (below the fold, on purpose)
+
+- The deployed Nosana container is agent-only: no `DATABASE_URL` and no graph sidecar inside it, by design. Job definitions are public (IPFS), so secrets never go in them — DB-backed endpoints correctly report unavailable there, while production (where the Neon DB and signing keys live server-side) serves the full loop.
+- Zetaris federation is currently inert: our former self-hosted federation host was decommissioned in December 2026 and no replacement is provisioned yet. Previews state that gap instead of faking data.
+- LLM drafting is assist-only. Final claims, citations, and approvals are deterministic code and named humans, respectively.
+
+## Links
+
+- Production: https://bothy.trustfall.xyz
+- Repo: https://github.com/thisyearnofear/bothy (`nosana.json` job definition + agent Dockerfile included)
+- Arweave anchor: https://arweave.net/tx/uy2raHTZgIsTw7KG9ZabR4wYQ1V_7tGp3SrrIwAT2NY
 
 Thanks to Nosana and HackerNoon for the credits and the track. @nosana_ai @hackernoon
 

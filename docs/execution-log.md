@@ -17,7 +17,11 @@ same day: stay inert on Zetaris/Ollama (no replacement host). First off-box
 Bothy backup taken to `snel-bot:~/bothy-backups/bothy-backup-20261226.tgz`
 (31 MB, sha256 verified both ends; source+config, both Docker volumes, graphs
 manifest — see `docs/ops.md` Backup). Restore drill passed same day; drill
-copy deleted, old Nov 1 tarball pruned.
+copy deleted, old Nov 1 tarball pruned. Same day: Nosana entry plan adopted
+(`docs/nosana-entry-plan.md`) — agent deployment restarted for the judge window
+with a 288h timeout cap (~$14.40 worst case, manual stop 5 Jan), HackerNoon draft
+restructured benefit-first; Phase 1 (Nosana LLM Inference as prod provider) awaits
+the user entering a dashboard API key directly on nuncio.
 
 ## 1 November 2026: demo-readiness — sticky layout, anonymous cited-brief preview, live-Zetaris recording
 
