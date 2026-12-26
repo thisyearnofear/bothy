@@ -20,7 +20,7 @@ You MUST finish by calling create_human_review with causal_chain[], confidence (
 draft warning text, responsible_actor, and priority (routine|urgent|immediate).`;
 
 const TOOLS: LlmTool[] = [
-  { name: "get_weather_warning", description: "Active Met Office weather warnings.", parameters: { type: "object", properties: { area: { type: "string" } } } },
+  { name: "get_weather_warning", description: "Active weather warnings; each line names the issuing source.", parameters: { type: "object", properties: { area: { type: "string" } } } },
   { name: "get_road_disruptions", description: "Road closures / disruptions / plough status for a route.", parameters: { type: "object", properties: { route_id: { type: "string" } } } },
   { name: "search_incidents", description: "Search historical incidents by route / hazard / semantic query.", parameters: { type: "object", properties: { route_id: { type: "string" }, hazard: { type: "string" }, query: { type: "string" }, limit: { type: "number" } } } },
   { name: "get_route_characteristics", description: "Route geometry, gradient, exposure, ploughing, hazards.", parameters: { type: "object", properties: { route_id: { type: "string" } } } },

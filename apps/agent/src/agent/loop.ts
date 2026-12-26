@@ -3,6 +3,7 @@ import { makeTools, type AgentCtx } from "./tools";
 import { scriptedDraft, type ScriptDraft } from "./scripted";
 import { llmDraft } from "./llm";
 import { strandsDraft } from "./strands";
+import { unsupportedIssuers } from "./attribution";
 import {
   getAssessment,
   listEvents,
@@ -116,6 +117,19 @@ async function finish(ctx: AgentCtx, draft: ScriptDraft, engine: "llm" | "script
   const r = ctx.render(route, ctx.now);
   const id = `a-${ctx.scenario}-${route.id}-${Date.now()}`;
   const { causal_chain, confidence, responsible_actor, priority } = draft;
+  // Attribution check: an issuer named in the draft with no supporting source
+  // in the ledger is flagged in the trace for the reviewer — the draft is
+  // never rewritten, so the receipt still preserves what the model produced.
+  const flags = unsupportedIssuers(ctx.events, r.citations, [draft.draft, ...causal_chain].join("\n"));
+  if (flags.length) {
+    ctx.trace.push({
+      tool: "verify:attribution",
+      args: { issuers: flags },
+      at: new Date().toISOString(),
+      ok: false,
+      summary: `Draft names ${flags.join(", ")} with no supporting source in the evidence ledger — flagged for the reviewer.`,
+    });
+  }
   const created: ToolCall = {
     tool: "create_human_review",
     args: { route_id: route.id, confidence, priority },

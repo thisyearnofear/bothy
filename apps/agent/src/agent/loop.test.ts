@@ -28,12 +28,12 @@ interface DbLog {
   sql: string[];
 }
 
-function stubDb(t: TestContext): DbLog {
+function stubDb(t: TestContext, events: unknown[] = []): DbLog {
   const log: DbLog = { assessments: [], audits: [], sql: [] };
   t.mock.method(pool, "query", async (sql: string, values: unknown[] = []) => {
     log.sql.push(sql);
     if (/FROM routes/.test(sql)) return { rows: [ROUTE] };
-    if (/FROM signal_events/.test(sql)) return { rows: [] };
+    if (/FROM signal_events/.test(sql)) return { rows: events };
     if (/FROM incidents/.test(sql)) return { rows: [] };
     if (/INSERT INTO assessments/.test(sql)) {
       log.assessments.push(values);
@@ -194,6 +194,46 @@ test("Failed/invalid proposals fall through to scripted fallback: one write", as
   assert.match(row.draft, /Bothy draft/);
   const trace = row.toolTrace as { tool: string }[];
   assert.ok(trace.some((e) => e.tool === "engine:fallback"));
+});
+
+const MET_OFFICE_WARNING = {
+  id: "W1", scenario: "backtest", kind: "warning", route_id: null,
+  at: "2026-03-10T00:00:00.000Z", source: "Met Office (Weather DataHub)",
+  headline: "AMBER warning - snow & severe blizzards", detail: "Gusts to 70mph.",
+  payload: { level: "amber", hazards: ["snow", "wind"], validFrom: "2026-03-10T00:00:00.000Z", validTo: "2026-03-20T00:00:00.000Z" },
+};
+
+test("get_weather_warning output names the issuing source", async (t) => {
+  stubDb(t, [MET_OFFICE_WARNING]);
+  const row = await runAssessment({ scenario: "backtest", routeId: "r-A66", at: "2026-03-12T12:00:00Z", engine: "scripted", force: true });
+  const call = (row.toolTrace as { tool: string; summary?: string }[]).find((e) => e.tool === "get_weather_warning");
+  assert.match(call?.summary ?? "", /Source: Met Office/);
+});
+
+test("Draft naming an unsupported issuer is flagged in trace; draft preserved verbatim", async (t) => {
+  useProviderEnv(t);
+  const log = stubDb(t, [MET_OFFICE_WARNING]);
+  const wrongDraft = "The Environment Agency warns of flooding on Stainmore. Sources: Met Office 2026.";
+  mockStrandsInvoke(t, [validProposal("r-A66", wrongDraft)], false);
+
+  const row = await runAssessment({ scenario: "backtest", routeId: "r-A66", at: "2026-03-12T12:00:00Z", engine: "llm", force: true });
+
+  assertSingleWrite(log, row, "llm");
+  assert.equal(row.draft, wrongDraft, "the model's words are never rewritten");
+  const flags = (row.toolTrace as { tool: string; ok?: boolean; summary?: string }[]).filter((e) => e.tool === "verify:attribution");
+  assert.equal(flags.length, 1);
+  assert.equal(flags[0]!.ok, false);
+  assert.match(flags[0]!.summary ?? "", /Environment Agency/);
+});
+
+test("Draft naming a supported issuer produces no attribution flag", async (t) => {
+  useProviderEnv(t);
+  stubDb(t, [MET_OFFICE_WARNING]);
+  mockStrandsInvoke(t, [validProposal()], false);
+
+  const row = await runAssessment({ scenario: "backtest", routeId: "r-A66", at: "2026-03-12T12:00:00Z", engine: "llm", force: true });
+
+  assert.ok(!(row.toolTrace as { tool: string }[]).some((e) => e.tool === "verify:attribution"));
 });
 
 test("Rehearsal cached separately; repeat request hits cache with no new write", async (t) => {

@@ -36,7 +36,7 @@ export function toStrandsTools(tools: ToolSet, propose: (input: z.infer<typeof R
   return [
     tool({
       name: "get_weather_warning",
-      description: "Active Met Office weather warnings (cited source + timestamp).",
+      description: "Active weather warnings; each line names the issuing source.",
       inputSchema: AreaSchema,
       callback: async (input) => tools.get_weather_warning(input ?? {}),
     }),

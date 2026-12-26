@@ -83,10 +83,10 @@ export function makeTools(ctx: AgentCtx): ToolSet {
         ? active
             .map((e) => {
               const p = e.payload as { level: string; hazards: string[] };
-              return `[${e.id}] ${p.level.toUpperCase()} (${p.hazards.join(", ")}) — ${e.headline}. ${e.detail}`;
+              return `[${e.id}] ${p.level.toUpperCase()} (${p.hazards.join(", ")}) — ${e.headline}. ${e.detail} Source: ${e.source}.`;
             })
             .join("\n")
-        : "No active Met Office warnings.";
+        : "No active warnings on record.";
       track("get_weather_warning", { area }, body);
       return body;
     },
