@@ -1,5 +1,35 @@
 # Execution log
 
+## 26 December 2026 (late evening): warning-attribution fix deployed — A6108 rerun names the Environment Agency
+
+**Fix.** `get_weather_warning` hard-coded "Met Office" in its description and
+omitted `e.source` from every warning line, so the model repeated the only
+issuer the interface offered. Warning lines now carry `Source:`, both tool
+descriptions are issuer-neutral, and `finish()` flags any draft or causal-chain
+issuer with no supporting ledger source via `verify:attribution` in the tool
+trace — drafts are never rewritten. The issuer pattern also covers the `EA`
+abbreviation the model actually used. Committed as part of `4cabc6c` plus the
+follow-up pin; 80/80 agent tests, typecheck, lint and CI green.
+
+**Deploy.** Source-only backup taken, committed tree overlaid onto the
+`~/bothy` mirror on nuncio-vultr, agent service rebuilt and recreated; web
+untouched. Health, scenarios and graph checks pass.
+
+**Rerun.** A6108 flood replay at the same `at` as the retest
+(`2026-02-12T16:00:00Z`, engine `llm`, first provider attempt): new case
+`a-flood-r-A6108-1798314022756` in 17.4 s wall time. Identical deterministic
+score (0.90966 HIGH) and evidence; one review, one audit, zero notifications.
+The draft now reads "active EA AMBER flood warning (FW1)" with "Sources:
+Environment Agency flood warning, …" — the misattribution is gone, and no
+`verify:attribution` flag fired because the claim is now supported. New
+receipt `6nw_zO6qnh-rVsYmBsFGURBnJzJ9P7Vpnbi03K8mHoc` confirmed in Arweave
+block 2,070,724; all seven pinned receipts pass `scripts/verify-nosana.mjs`
+with the negative control.
+
+**Also landed.** README gained a "Decentralized compute track (Nosana)"
+section so judges arriving from the article see the same evidence story;
+`docs/nosana-follow-up-posts.md` scaffolds the two planned sequel posts.
+
 ## 26 December 2026 (evening): Nosana production provider live — duplicate-write incident found and fixed
 
 **Provider.** The Nosana inference key was entered directly on nuncio

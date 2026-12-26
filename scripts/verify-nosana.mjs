@@ -12,6 +12,8 @@ const cases = [
   ["a-backtest-r-A66-1798300401939", "tft7Sn-TJyZF_rEzXli7xYs0pVJ6lF6STRR9iG6hXy0"],
   ["a-flood-r-A6108-1798300419579", "wRGqVT3LsIiXScJouDt3s5n97gd_38dfz0E3b6sqCgk"],
   ["a-live-r-A5094-1798300437637", "wt9VVdSI_8JRP2WkAYuIT0iyY47WPhAzCPUhd9_4XxI"],
+  // After the warning-attribution fix: A6108 rerun names the Environment Agency.
+  ["a-flood-r-A6108-1798314022756", "6nw_zO6qnh-rVsYmBsFGURBnJzJ9P7Vpnbi03K8mHoc"],
 ];
 
 async function read(url) {

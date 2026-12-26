@@ -6,7 +6,7 @@ import type { EvidenceCitation, SignalEvent } from "../../../../packages/shared/
 // check in provenanceGuard; extend when a new issuer enters the ledger.
 const ISSUERS: { label: string; pattern: RegExp }[] = [
   { label: "Met Office", pattern: /met office/i },
-  { label: "Environment Agency", pattern: /environment agency/i },
+  { label: "Environment Agency", pattern: /environment agency|\bEA\b/i },
   { label: "Natural Resources Wales", pattern: /natural resources wales/i },
   { label: "Natural Resources Scotland", pattern: /natural resources scotland/i },
   { label: "SEPA", pattern: /\bsepa\b/i },
