@@ -1,4 +1,4 @@
-import type { AgentCtx, ToolSet } from "./tools";
+import { ReviewSchema, type AgentCtx, type ToolSet } from "./tools";
 import type { ScriptDraft } from "./scripted";
 import {
   chat,
@@ -28,7 +28,7 @@ const TOOLS: LlmTool[] = [
   { name: "draft_public_warning", description: "Generate a draft public warning for a route.", parameters: { type: "object", properties: { route_id: { type: "string" } } } },
   {
     name: "create_human_review",
-    description: "Final step: persist an assessment to the human-approval queue.",
+    description: "FINAL step: propose a draft for human review. The caller queues it after the turn succeeds.",
     parameters: {
       type: "object",
       properties: {
@@ -43,16 +43,6 @@ const TOOLS: LlmTool[] = [
     },
   },
 ];
-
-function draftFrom(review: Record<string, unknown>, ctx: AgentCtx): ScriptDraft {
-  return {
-    causal_chain: Array.isArray(review.causal_chain) ? review.causal_chain.map(String) : [],
-    confidence: Number(review.confidence ?? 0),
-    draft: String(review.draft ?? ""),
-    responsible_actor: String(review.responsible_actor ?? ctx.route.actor),
-    priority: (review.priority as ScriptDraft["priority"]) ?? "routine",
-  };
-}
 
 export async function llmDraft(ctx: AgentCtx, tools: ToolSet): Promise<ScriptDraft | null> {
   const defs = getProviders();
@@ -79,7 +69,16 @@ export async function llmDraft(ctx: AgentCtx, tools: ToolSet): Promise<ScriptDra
     });
     try {
       const draft = await runForProvider(def, messages, ctx, tools);
-      if (draft) return draft;
+      if (draft) {
+        ctx.trace.push({
+          tool: "engine:llm",
+          args: { provider: def.id, model: def.model },
+          at: new Date().toISOString(),
+          ok: true,
+          summary: `Draft completed via ${def.id}.`,
+        });
+        return draft;
+      }
     } catch (e) {
       ctx.trace.push({
         tool: `provider:${def.id}`,
@@ -114,16 +113,22 @@ async function runForProvider(def: ProviderDef, messages: ChatMsg[], ctx: AgentC
 
     if (!res.toolCalls.length) break;
 
-    let reviewArgs: Record<string, unknown> | null = null;
     const toolMsgs: ChatMsg[] = [];
     for (const tc of res.toolCalls) {
-      const fn = (tools as any)[tc.name];
-      const out = typeof fn === "function" ? String(await fn(tc.args ?? {})) : `unknown tool ${tc.name}`;
+      // The review proposal is terminal: validate it, never execute a write.
+      if (tc.name === "create_human_review") {
+        const proposal = ReviewSchema.safeParse(tc.args);
+        if (proposal.success && proposal.data.route_id === ctx.route.id) return proposal.data;
+        toolMsgs.push({ role: "tool", tool_call_id: tc.id, content: `Provide all review fields for ${ctx.route.id}.` });
+        continue;
+      }
+      const fn = Object.hasOwn(tools, tc.name) ? tools[tc.name as keyof ToolSet] : undefined;
+      const out = typeof fn === "function"
+        ? String(await (fn as (a?: unknown) => Promise<unknown>)(tc.args ?? {}))
+        : `unknown tool ${tc.name}`;
       toolMsgs.push({ role: "tool", tool_call_id: tc.id, content: out });
-      if (tc.name === "create_human_review") reviewArgs = tc.args;
     }
     msgs.push(...toolMsgs);
-    if (reviewArgs) return draftFrom(reviewArgs, ctx);
   }
   return null;
 }

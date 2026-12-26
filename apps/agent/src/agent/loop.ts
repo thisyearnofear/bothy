@@ -1,6 +1,6 @@
 import { scoreAt } from "../engine/risk";
 import { makeTools, type AgentCtx } from "./tools";
-import { scriptedDraft } from "./scripted";
+import { scriptedDraft, type ScriptDraft } from "./scripted";
 import { llmDraft } from "./llm";
 import { strandsDraft } from "./strands";
 import {
@@ -40,7 +40,7 @@ const ASSESS_TTL_MS = 30_000;
  * scripted fallback; every phase and tool call is audited.
  */
 export async function runAssessment(input: RunInput): Promise<AssessmentRow> {
-  const cacheKey = `${input.scenario}|${input.routeId ?? "auto"}|${input.at}|${input.engine}`;
+  const cacheKey = `${input.scenario}|${input.routeId ?? "auto"}|${input.at}|${input.engine}|${Boolean(input.rehearseFallback)}`;
   if (!input.force) {
     const hit = assessCache.get(cacheKey);
     if (hit && Date.now() - hit.at < ASSESS_TTL_MS) {
@@ -69,7 +69,6 @@ export async function runAssessment(input: RunInput): Promise<AssessmentRow> {
   const props: Omit<AgentCtx, "route"> = {
     scenario: input.scenario,
     now: input.at,
-    llm: input.engine === "llm",
     routes,
     events,
     incidents,
@@ -91,10 +90,10 @@ export async function runAssessment(input: RunInput): Promise<AssessmentRow> {
   const llmDraftRes = !strandsRes && input.engine === "llm" && !input.rehearseFallback ? await llmDraft(ctx, tools) : null;
   let assessment: AssessmentRow;
   if (strandsRes) {
-    trace.push({ tool: "engine:strands", args: { provider: strandsRes.providerId }, at: new Date().toISOString(), ok: true, summary: `Strands agent completed via ${strandsRes.providerId}.` });
-    assessment = await finish(ctx, tools, strandsRes.draft, true);
+    trace.push({ tool: "engine:strands", args: { provider: strandsRes.providerId, model: strandsRes.model }, at: new Date().toISOString(), ok: true, summary: `Strands agent completed via ${strandsRes.providerId}.` });
+    assessment = await finish(ctx, strandsRes.draft, "llm");
   } else if (llmDraftRes) {
-    assessment = await finish(ctx, tools, llmDraftRes, true);
+    assessment = await finish(ctx, llmDraftRes, "llm");
   } else {
     if (input.engine === "llm") {
       const reason = input.rehearseFallback
@@ -103,7 +102,7 @@ export async function runAssessment(input: RunInput): Promise<AssessmentRow> {
       trace.push({ tool: "engine:fallback", args: { rehearsed: input.rehearseFallback ?? false }, at: new Date().toISOString(), ok: true, summary: reason });
     }
     const draft = await scriptedDraft(ctx, tools);
-    assessment = await finish(ctx, tools, draft, false);
+    assessment = await finish(ctx, draft, "scripted");
   }
 
   const out = finalize(assessment, trace);
@@ -111,21 +110,43 @@ export async function runAssessment(input: RunInput): Promise<AssessmentRow> {
   return out;
 }
 
-async function finish(ctx: AgentCtx, tools: ReturnType<typeof makeTools>, draft: Awaited<ReturnType<typeof scriptedDraft>>, llmUsed: boolean) {
-  const result = await tools.create_human_review({
-    route_id: ctx.route.id,
-    causal_chain: draft.causal_chain,
-    confidence: draft.confidence,
+// Only a completed, uncached assessment queues a review. Model retries never write.
+async function finish(ctx: AgentCtx, draft: ScriptDraft, engine: "llm" | "scripted") {
+  const { route } = ctx;
+  const r = ctx.render(route, ctx.now);
+  const id = `a-${ctx.scenario}-${route.id}-${Date.now()}`;
+  const { causal_chain, confidence, responsible_actor, priority } = draft;
+  const created: ToolCall = {
+    tool: "create_human_review",
+    args: { route_id: route.id, confidence, priority },
+    at: new Date().toISOString(),
+    ok: true,
+    summary: `Created ${id}: ${r.label} ${r.score.toFixed(2)} -> ${responsible_actor}.`,
+  };
+  await ctx.persist({
+    id,
+    scenario: ctx.scenario,
+    routeId: route.id,
+    at: ctx.now,
+    score: r.score,
+    label: r.label,
+    confidence,
+    causalChain: causal_chain,
+    evidence: r.citations,
     draft: draft.draft,
-    responsible_actor: draft.responsible_actor,
-    priority: draft.priority,
+    responsibleActor: responsible_actor,
+    priority,
+    status: "pending",
+    decisionNote: null,
+    decidedAt: null,
+    engine,
+    toolTrace: [...ctx.trace, created],
+    phases: ["detect", "retrieve", "reason", "recommend", "act"],
   });
-  const m = result.match(/\[([^\]]+)\]/);
-  const id = m ? m[1] : `a-${ctx.scenario}-${ctx.route.id}-${Date.now()}`;
+  ctx.trace.push(created); // SSE streams the write only after it lands
+  await ctx.audit(ctx.scenario, "bothy-agent", "create_human_review", `${route.name} -> review queue (${priority}, ${r.label})`);
   const assessment = await getAssessment(id);
   if (!assessment) throw new Error(`assessment ${id} not persisted`);
-  assessment.engine = llmUsed ? "llm" : "scripted";
-  assessment.phases = ["detect", "retrieve", "reason", "recommend", "act"];
   // Pending drafts never enter the external notification queue. The human
   // decision endpoint queues subscribers only after approval.
   return assessment;

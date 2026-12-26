@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { cosine, fmtDateTime, pseudoEmbed } from "../../../../packages/shared/src/lib";
 import { BLAST_QUERIES, graphAvailable, graphQuery } from "../graph/turing";
 import type {
@@ -10,10 +11,18 @@ import type {
 } from "../../../../packages/shared/src/types";
 import type { AssessmentRow } from "../repo";
 
+export const ReviewSchema = z.object({
+  route_id: z.string().min(1),
+  causal_chain: z.array(z.string().trim().min(1)).min(1),
+  confidence: z.number().min(0).max(1),
+  draft: z.string().trim().min(1),
+  responsible_actor: z.string().trim().min(1),
+  priority: z.enum(["routine", "urgent", "immediate"]),
+});
+
 export interface AgentCtx {
   scenario: ScenarioId;
   now: string;
-  llm: boolean;
   route: RouteInfo;
   routes: RouteInfo[];
   events: SignalEvent[];
@@ -23,15 +32,6 @@ export interface AgentCtx {
   persist: (a: AssessmentRow) => Promise<AssessmentRow>;
   audit: (scenario: string, actor: string, action: string, detail: string) => Promise<void>;
   loadLiveWeatherSnapshot: () => Promise<import("../../../../packages/shared/src/types").LiveWeatherResponse | null>;
-}
-
-export interface CreateReviewArgs {
-  route_id: string;
-  causal_chain: string[];
-  confidence: number;
-  draft: string;
-  responsible_actor: string;
-  priority: "routine" | "urgent" | "immediate";
 }
 
 export interface ToolSet {
@@ -46,7 +46,6 @@ export interface ToolSet {
   /** Defense track: replay a past graph commit (time-travel read). */
   replay_at: (a?: { commit?: string; query?: string }) => Promise<string>;
   draft_public_warning: (a?: { route_id?: string }) => Promise<string>;
-  create_human_review: (a: CreateReviewArgs) => Promise<string>;
 }
 
 function pickRoute(ctx: AgentCtx, route_id?: string): RouteInfo {
@@ -217,47 +216,6 @@ export function makeTools(ctx: AgentCtx): ToolSet {
       const body = `[DRAFT — ${route.name}]\nDo not travel on ${route.name} until conditions improve. Risk ${r.label} (score ${r.score.toFixed(2)}). ${plow} Issued ${fmtDateTime(ctx.now)}. Sources: ${sources}.`;
       track("draft_public_warning", { route_id }, body);
       return body;
-    },
-
-    async create_human_review({ route_id, causal_chain, confidence, draft, responsible_actor, priority }) {
-      const route = pickRoute(ctx, route_id);
-      const r = ctx.render(route, ctx.now);
-      const id = `a-${ctx.scenario}-${route.id}-${Date.now()}`;
-      const assessment: AssessmentRow = {
-        id,
-        scenario: ctx.scenario,
-        routeId: route.id,
-        at: ctx.now,
-        score: r.score,
-        label: r.label,
-        confidence,
-        causalChain: causal_chain,
-        evidence: r.citations,
-        draft,
-        responsibleActor: responsible_actor,
-        priority,
-        status: "pending",
-        decisionNote: null,
-        decidedAt: null,
-        engine: ctx.llm ? "llm" : "scripted",
-        toolTrace: ctx.trace,
-        phases: [],
-      };
-      await ctx.persist(assessment);
-      ctx.trace.push({
-        tool: "create_human_review",
-        args: { route_id, confidence, priority },
-        at: new Date().toISOString(),
-        ok: true,
-        summary: `Created ${id}: ${r.label} ${r.score.toFixed(2)} -> ${responsible_actor}.`,
-      });
-      await ctx.audit(
-        ctx.scenario,
-        "bothy-agent",
-        "create_human_review",
-        `${route.name} -> review queue (${priority}, ${r.label})`
-      );
-      return `Created human review [${id}]: ${route.name}, score ${r.score.toFixed(2)} (${r.label}), priority ${priority}. Awaiting duty officer.`;
     },
   };
 }

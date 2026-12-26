@@ -1,7 +1,7 @@
 import { Agent, tool, BeforeToolCallEvent } from "@strands-agents/sdk";
 import { OpenAIModel } from "@strands-agents/sdk/models/openai";
 import { z } from "zod";
-import type { AgentCtx, ToolSet, CreateReviewArgs } from "./tools";
+import { ReviewSchema, type AgentCtx, type ToolSet } from "./tools";
 import type { ScriptDraft } from "./scripted";
 import { getProviders, type ProviderDef } from "./providers";
 
@@ -28,17 +28,11 @@ const SearchSchema = z.object({
 const AreaSchema = z.object({ area: z.string().optional() });
 const BlastSchema = z.object({ kind: z.string().optional(), target: z.string().optional() });
 const ReplaySchema = z.object({ commit: z.string().optional(), query: z.string().optional() });
-const ReviewSchema = z.object({
-  route_id: z.string(),
-  causal_chain: z.array(z.string()),
-  confidence: z.number().min(0).max(1),
-  draft: z.string(),
-  responsible_actor: z.string(),
-  priority: z.enum(["routine", "urgent", "immediate"]),
-});
 
-/** Wrap Bothy's auditable ToolSet as Strands zod tools. */
-export function toStrandsTools(tools: ToolSet) {
+/** Wrap Bothy's auditable ToolSet as Strands zod tools. `propose` receives the
+ * model's final review draft; the caller queues it after the turn succeeds, so
+ * this callback must never write. */
+export function toStrandsTools(tools: ToolSet, propose: (input: z.infer<typeof ReviewSchema>) => string) {
   return [
     tool({
       name: "get_weather_warning",
@@ -95,9 +89,9 @@ export function toStrandsTools(tools: ToolSet) {
     }),
     tool({
       name: "create_human_review",
-      description: "FINAL step: persist assessment to human-approval queue.",
+      description: "FINAL step: propose a draft for human review. The caller queues it after the turn succeeds.",
       inputSchema: ReviewSchema,
-      callback: async (input) => tools.create_human_review(input as unknown as CreateReviewArgs),
+      callback: async (input) => propose(input),
     }),
   ];
 }
@@ -127,10 +121,9 @@ export function provenanceGuard() {
 }
 
 /** Run the Strands agent loop against Bothy tools. Returns draft or null. */
-export async function strandsDraft(ctx: AgentCtx, tools: ToolSet): Promise<{ draft: ScriptDraft; providerId: string } | null> {
+export async function strandsDraft(ctx: AgentCtx, tools: ToolSet): Promise<{ draft: ScriptDraft; providerId: string; model: string } | null> {
   const defs = getProviders();
   if (!defs.length) return null;
-  const strandsTools = toStrandsTools(tools);
   for (const def of defs) {
     ctx.trace.push({
       tool: `strands:${def.id}`, args: { model: def.model },
@@ -138,6 +131,14 @@ export async function strandsDraft(ctx: AgentCtx, tools: ToolSet): Promise<{ dra
       summary: `Strands agent trying ${def.label}`,
     });
     try {
+      // Per-attempt tools: a proposal lives in this closure only, so a failed
+      // attempt (throw after the tool call) cannot leak a draft downstream.
+      const attempt: { draft?: ScriptDraft } = {};
+      const strandsTools = toStrandsTools(tools, (input) => {
+        if (input.route_id !== ctx.route.id) return `Use the requested route ${ctx.route.id}.`;
+        attempt.draft ??= input;
+        return "Draft received for human review. End this turn.";
+      });
       const agent = new Agent({
         model: modelForProvider(def),
         systemPrompt: STRANDS_SYSTEM_PROMPT,
@@ -149,22 +150,9 @@ export async function strandsDraft(ctx: AgentCtx, tools: ToolSet): Promise<{ dra
         `in scenario ${ctx.scenario}. Gather signals with the read tools, reason to a ` +
         `confidence-weighted decision, and finish by calling create_human_review.`;
       await agent.invoke(prompt);
-      const reviewCall = [...ctx.trace].reverse().find((t) => t.tool === "create_human_review");
-      const args = (reviewCall?.args ?? {}) as Record<string, unknown>;
-      if (reviewCall && args.causal_chain) {
-        return {
-          providerId: def.id,
-          draft: {
-            causal_chain: Array.isArray(args.causal_chain) ? (args.causal_chain as unknown[]).map(String) : [],
-            confidence: Number(args.confidence ?? 0.6),
-            draft: String(args.draft ?? ""),
-            responsible_actor: String(args.responsible_actor ?? ctx.route.actor),
-            priority: (args.priority as ScriptDraft["priority"]) ?? "routine",
-          },
-        };
-      }
+      if (attempt.draft) return { providerId: def.id, model: def.model, draft: attempt.draft };
       ctx.trace.push({
-        tool: `strands:${def.id}`, args: { note: "no create_human_review call" },
+        tool: `strands:${def.id}`, args: { note: "no valid review proposal" },
         at: new Date().toISOString(), ok: false,
         summary: "Strands turn completed without human-review exit; trying next provider.",
       });
