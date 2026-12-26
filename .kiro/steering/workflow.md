@@ -8,7 +8,7 @@
 
 ## Local operation
 
-- macOS shell: `/bin/zsh`; workspace root: `/Users/udingethe/Dev/bothy`.
+- macOS shell: `/bin/zsh`; workspace root: `/Users/udingethe/Dev/products/bothy`.
 - Agent API: `npm run dev:agent` (port 8787). Web: `npm run dev:web` (port 3000).
 - The default database uses an SSH tunnel on `localhost:5433`; start it with `bash scripts/db-tunnel.sh` if needed.
 - `npm run seed` is destructive: it drops and recreates application tables. State that impact before running it and only use it when a reset/schema bootstrap is actually required.

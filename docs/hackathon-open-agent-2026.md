@@ -118,7 +118,7 @@ Rationale:
 
 ## Sponsor integration plan (the new work being scored)
 
-Reference repos cloned to `~/Dev/open-agent-2026/` (`meterless/`,
+Reference repos cloned to `~/Dev/hackathons/open-agent-2026/` (`meterless/`,
 `zetaris-getting-started/`).
 
 | Sponsor | Integration into bothy | Why it is real, not bolt-on |

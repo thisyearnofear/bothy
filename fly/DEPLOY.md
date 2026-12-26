@@ -15,7 +15,7 @@ fly auth login
 ## 1. Create the apps
 
 ```bash
-cd /Users/udingethe/Dev/bothy
+cd /Users/udingethe/Dev/products/bothy
 
 # Create the agent app
 fly apps create bothy-agent --org personal
@@ -138,7 +138,7 @@ fly ssh console --app bothy-agent
 Test the Docker setup locally:
 
 ```bash
-cd /Users/udingethe/Dev/bothy
+cd /Users/udingethe/Dev/products/bothy
 docker build -f apps/agent/Dockerfile -t bothy-agent .
 docker build -f apps/web/Dockerfile -t bothy-web .
 
