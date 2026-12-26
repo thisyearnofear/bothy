@@ -1,5 +1,19 @@
 # Execution log
 
+## 26 December 2026: snapflip-vultr gone — tunnel defaults removed, local graph stores dropped
+
+`snapflip-vultr` (the former Zetaris + Ollama host) is decommissioned and
+unreachable (SSH and ports 22/3300/8888/11434 all time out); no replacement host
+is provisioned. `scripts/federation.sh` and `scripts/model.sh` no longer default
+to it — they require explicit `BOTHY_FED_HOST`/`BOTHY_MODEL_HOST` — and
+`scripts/tunnel-keepalive.sh` only keeps configured lanes alive. Live Zetaris
+and the VPS Ollama lane stay inert (prod already fell back to cloud/scripted;
+see `docs/ops.md`). Locally, the two large prebuilt graph stores
+(`supply_chain_deep`, `logistics_risk`, ~455 MB) were deleted to save space:
+identical copies (same file counts) remain on `nuncio-vultr` under `~/bothy/graphs/`
+and both stores reproduce from the public pack per `graphs/README.md`. The small
+`graphs/default` store was kept (it is not in that recipe).
+
 ## 1 November 2026: demo-readiness — sticky layout, anonymous cited-brief preview, live-Zetaris recording
 
 **Why.** The Zetaris Demo Challenge needs a screen-recorded demo of the product with

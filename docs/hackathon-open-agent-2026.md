@@ -7,6 +7,8 @@ GenAI.works · 22–27 Oct 2026 · fully online · solo entry.
 - **Infra**: Zetaris platform live on `snapflip-vultr` (`~/zetaris/zetaris-platform`,
   all 9 verify checks pass). Tunnels from the Mac: `3000`→UI, `8888`→API,
   `11434`→Ollama/`nemotron-mini` (`scripts/model.sh` for the model lane only).
+  *(Historical — snapflip-vultr was decommissioned; confirmed gone 26 Dec 2026.
+  See `docs/ops.md` for the current no-default-host tunnel setup.)*
 - **Zetaris (live)**: API key created via `/api/v1.0/auth/api-key`, in gitignored
   `.env`. **Sources onboarded**: `company_dns_eu` (EU NACE hierarchy) and
   `SEC_DATA/edgar` (7-company revenue facts) — `onboard.py run` all ok.

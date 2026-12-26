@@ -38,10 +38,15 @@ is cached per run for 10 minutes with a process-wide cap of 12 uncached captures
 minute (429 + Retry-After). Saving, review and assignment stay behind sign-in.
 Production has no `ZETARIS_*` settings, so a prod preview states the federation gap.
 
-To show live Zetaris (for example to record a demo): run the stack locally with a
-production web build (`next build` + `next start`, never `next dev`), open
-`ssh -f -N -o ExitOnForwardFailure=yes -L 3000:127.0.0.1:3000 snapflip-vultr` (until
-Zetaris is migrated, then point the tunnel at the new host), and keep the repo `.env`
+Live Zetaris is currently **unavailable**: the tunnel host `snapflip-vultr` was
+decommissioned (confirmed gone 26 Dec 2026 — SSH and ports 22/3300/8888/11434 all
+time out) and no replacement host is provisioned yet. Zetaris and the VPS Ollama
+lane are therefore inert by design (`scripts/federation.sh`/`scripts/model.sh`
+now require an explicit `BOTHY_FED_HOST`/`BOTHY_MODEL_HOST`; there is no default
+host). To revive live Zetaris (for example to record a demo): provision a
+replacement host, run the stack locally with a production web build
+(`next build` + `next start`, never `next dev`), open the tunnel with
+`BOTHY_FED_HOST=<ssh-alias> bash scripts/federation.sh up`, and set the repo `.env`
 `ZETARIS_*` values (never print them). `session.configured` is decided by the agent's
 `BOTHY_OIDC_*` settings, not the web's. Stop the tunnel and every service by PID when
 finished; do not use broad `pkill`.
