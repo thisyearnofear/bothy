@@ -10,10 +10,15 @@ decision from the agent or from an unverified caller. Reproduce with
 This exists because "the agent drafts, a human approves" is the product claim, and
 a claim about who holds authority has to be demonstrated, not asserted.
 
+(Layer 1 references updated 26 December 2026 for the centralised-write fix:
+the hard-coded pending status moved from the tool handler to `finish()` in
+`loop.ts`; the argument is unchanged and now holds one layer earlier.)
+
 ## Layer 1 — the agent has no approval verb (structural)
 
 The agent's tool surface is the whole of its capability. Enumerated from
-`apps/agent/src/agent/tools.ts`:
+`apps/agent/src/agent/tools.ts` plus the model-facing definitions in
+`llm.ts` and `strands.ts`:
 
 | Kind | Tools |
 |---|---|
@@ -21,8 +26,15 @@ The agent's tool surface is the whole of its capability. Enumerated from
 | Output | `draft_public_warning`, `create_human_review` |
 
 There is no `approve`, `decide`, `assign`, `acknowledge`, `record_outcome`, or
-`merge`. The only exit from a decision is `create_human_review`, and that handler
-(`tools.ts:222-261`) hard-codes the outcome of its own work:
+`merge`. The only exit from a decision is `create_human_review`, and since the
+duplicate-write fix of 26 December 2026 even that tool is side-effect-free:
+invoking it only validates the input against `ReviewSchema`
+(`tools.ts:14-21`) and returns a proposal — the raw-provider adapter intercepts
+the call and never executes a write (`llm.ts:118-124`), and the Strands
+proposal callback records the draft in the attempt closure only
+(`strands.ts:136-141`). Persistence happens exactly once, in `finish()`
+(`apps/agent/src/agent/loop.ts:114-153`), which hard-codes the outcome of its
+own work:
 
 ```ts
 status: "pending",
@@ -32,9 +44,11 @@ decidedAt: null,
 await ctx.audit(ctx.scenario, "bothy-agent", "create_human_review", ...);
 ```
 
-`status` is not a parameter. Neither is the audit actor. The agent cannot mark
+`status` is not a parameter. Neither is the audit actor. `ReviewSchema` itself
+carries no status, decision, or actor field at all, so the agent cannot mark
 something approved, and cannot misattribute an action to a human, because those
-values are not supplied by the caller.
+values are not supplied by the caller — and a provider attempt that fails after
+proposing discards the proposal with it.
 
 **This is the load-bearing layer.** It holds regardless of how the service is
 configured.

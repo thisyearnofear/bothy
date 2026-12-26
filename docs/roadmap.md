@@ -154,6 +154,21 @@ both brains; the scripted brain calls it after road disruptions. The A66
 backtest now carries a traffic beat at 18:40 (70% drop) ~5h before the reported
 23:40 closure. The intake legend lists `traffic` in the score.
 
+### Post-deadline follow-ups — Nosana duplicate-write incident, 26 Dec 2026
+
+Two items surfaced by the incident and its same-day production retest (see
+[execution-log.md](execution-log.md)). Both are post-deadline and unscheduled.
+
+- **Review-queue lineage.** The duplicate-write incident showed the queue
+  cannot express relationships between drafts of one assessment: three rows of
+  a single run sat side by side as independent pending items. Add a
+  superseded/withdrawn state linking duplicate drafts, with revision history on
+  the case page.
+- **Warning-source attribution.** The retest A6108 draft misattributed flood
+  warning FW1 to the Met Office instead of the Environment Agency. Pass the
+  issuing agency through the `get_weather_warning` output and validate
+  attribution against the evidence ledger before queueing a draft.
+
 ## Intake filter (the rubric every candidate is scored against)
 
 A new source enters the ledger only if it clears these four criteria. Each is

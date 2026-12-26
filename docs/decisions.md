@@ -35,8 +35,10 @@ shape (geo + date + hazard filter, then semantic rank) is identical either way.
 
 ## Scripted brain is a feature, not a fallback
 
-The `create_human_review` tool is the single exit point for **both** brains. The
-scripted brain runs the exact same read-tool order and produces the same trace,
+`create_human_review` is the single exit point for the **model** — it validates
+a proposal and writes nothing — and `finish()` in `loop.ts` is the single write
+site for **both** brains. The scripted
+brain runs the exact same read-tool order and produces the same trace,
 so graders see a deterministic, repeatable "agent" without an API key — then the
 LLM brain is the only variable when it's enabled and healthy.
 

@@ -142,12 +142,12 @@ SQLite, as above.
 runAssessment({ scenario, routeId?, at, engine })
   → loads scenario data, picks the (requested | highest-risk) route
   → makes a ToolSet bound to { scenario, now, route, ...trace }
-  → brain (scripted | Claude) gathers evidence and drafts the decision
-  → act: tools.create_human_review() persists an Assessment + audit row
+  → brain (scripted | LLM) gathers evidence and returns a validated draft
+  → act: finish() in loop.ts persists one pending Assessment + one audit row
   → returns the Assessment (causal chain, evidence, draft, trace)
 ```
 
-## The tools (narrow + read-only, except the last)
+## The tools (narrow + read-only)
 
 | tool | side effect | purpose |
 |------|-------------|---------|
@@ -158,19 +158,27 @@ runAssessment({ scenario, routeId?, at, engine })
 | `get_route_characteristics` | read | gradient, exposure, ploughing, actors |
 | `get_traffic_speed` | read | traffic-speed / congestion drop (roadmap §3 — a new timeline beat that precedes closures) |
 | `draft_public_warning` | read | template draft from engine score |
-| `create_human_review` | **write** | persist assessment to approval queue |
+| `create_human_review` | none — validated proposal | the model's only exit: validates input against `ReviewSchema` and returns a proposal; never writes |
 
 No open browsing, provider fetch, or autonomous send occurs during assessment.
-`get_live_weather_snapshot` reads a frozen database snapshot only, and
-`create_human_review` is the **only** exit point — both brains end by calling it.
+`get_live_weather_snapshot` reads a frozen database snapshot only.
+`create_human_review` is the model's **only** exit point, but calling it writes
+nothing: it validates the input against `ReviewSchema` and returns a proposal.
+Persistence is centralised in `finish()` in `apps/agent/src/agent/loop.ts`,
+which writes exactly one pending assessment and one audit entry per completed
+assessment; a failed provider attempt discards its proposal with it.
+Notifications are queued only after human approval.
 
 ## Brains
 
 - **scripted** — deterministic; runs the read-tools in a fixed order, builds the
   causal chain verbatim from engine citations, derives confidence/priority from
   label+sources. Zero API key, repeatable demo, and a live-demo failsafe.
-- **llm** — an **OpenAI-compatible provider chain**
-  (`apps/agent/src/agent/providers.ts`). Providers are tried in priority order
+- **llm** — **Strands-first**: the Strands Agents SDK
+  (`apps/agent/src/agent/strands.ts`) drives an **OpenAI-compatible provider
+  chain** (`apps/agent/src/agent/providers.ts`); a turn that yields no valid
+  review proposal falls back to the raw provider chain
+  (`apps/agent/src/agent/llm.ts`), then to **scripted**. Providers are tried in priority order
   (`BOTHY_LLM_PROVIDERS`): a free public Qwen HF endpoint → optional Venice AI /
   OpenRouter / any OpenAI-compatible URL / local Ollama. Venice is a separate,
   server-only opt-in: its key is read only from `VENICE_API_KEY` in the ignored

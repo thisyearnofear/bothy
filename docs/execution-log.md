@@ -1,5 +1,42 @@
 # Execution log
 
+## 26 December 2026 (evening): Nosana production provider live — duplicate-write incident found and fixed
+
+**Provider.** The Nosana inference key was entered directly on nuncio
+(least-privilege: credits read + inference use) and `qwen/qwen4-35b-a3b-basalt-ada`
+via `https://inference.nosana.com/v1` became the production OpenAI-compatible
+provider — Phase 1 of the entry plan completed.
+
+**Baseline measurement.** Three production assessments (backtest r-A66, flood
+r-A6108, live r-A5094) each produced **three** review rows and three audit
+entries. Root cause: a Strands completion-detection failure, compounded by
+write-capable fallback and finalisation paths — each control path could persist
+its own copy.
+
+**Fix `350d3db`.** All model-facing tools made side-effect-free:
+`create_human_review` now only validates against `ReviewSchema` and returns a
+proposal, and persistence is centralised in a single `finish()` write site in
+`apps/agent/src/agent/loop.ts` — one pending assessment, one audit entry, the
+proposal of a failed provider attempt discarded with it. Isolated replay
+(network disabled, recorded proposals): 9 writes → 3 across the three routes.
+Agent tests 6/6, lint clean.
+
+**Production retest, same day.** One review row + one audit entry per run,
+zero notifications, identical scores and evidence within each baseline/retest
+pair; median pipeline-to-receipt improved 20.556 s → 11.865 s, and all three
+retests completed on the first provider attempt. All six receipts verified on
+Arweave (blocks 2070591 baseline / 2070612 retest) with a negative control;
+verifier at `scripts/verify-nosana.mjs` (commit `da7909d`).
+
+**Known limitation, disclosed.** The retest A6108 draft misattributes flood
+warning FW1 to the Met Office instead of the Environment Agency; the draft was
+left pending and the attribution gap is logged as a roadmap follow-up.
+
+**Contest logistics.** HackerNoon article submitted to editorial review; contest
+entry recorded via sponsored tags. CI visual QA is still red for the
+pre-existing reduced-motion opacity issue on `/watch` — it fails on the baseline
+commit too, so it is not a regression from this work.
+
 ## 26 December 2026: snapflip-vultr gone — tunnel defaults removed, local graph stores dropped
 
 `snapflip-vultr` (the former Zetaris + Ollama host) is decommissioned and
