@@ -6,11 +6,17 @@ feeding the next). Both carry the sponsored tags and independently qualify for
 the $450 follow-up pool. Publish only after the linked evidence exists — never
 promise a case URL or receipt ID before it is live and verified.
 
-Prerequisite for post 2: deploy the attribution fix (`attribution.ts`,
-`loop.ts`, `tools.ts`, `llm.ts`, `strands.ts` — committed, awaiting deploy),
-rerun A6108 on production, verify the new receipt on Arweave, and confirm the
-draft now names the Environment Agency — or, if the model still errs, that the
-`verify:attribution` flag fired. Either outcome is the story; do not script it.
+Prerequisite for post 2 — **met 26 Dec**: attribution fix deployed to
+production, A6108 rerun produced
+[`a-flood-r-A6108-1798314022756`](https://bothy.trustfall.xyz/case/a-flood-r-A6108-1798314022756)
+with receipt `6nw_zO6qnh-rVsYmBsFGURBnJzJ9P7Vpnbi03K8mHoc` (Arweave block
+2,070,724, verified by `scripts/verify-nosana.mjs`). Outcome: the draft now
+reads "active EA AMBER flood warning (FW1)" and cites "Environment Agency
+flood warning" — correct attribution, no `verify:attribution` flag, identical
+score/evidence, one review, one audit, 17.4 s wall time on the first provider
+attempt. Remaining before publishing: screenshot the case-page trace, decide
+whether to also rerun A66/A5094 for a full trio, and write in the author's
+voice.
 
 ---
 

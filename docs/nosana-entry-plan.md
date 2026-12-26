@@ -1,6 +1,6 @@
 # Nosana entry plan — Decentralize AI Hackathon, Decentralized Compute Track (Round 2)
 
-**Status:** Agent fix 350d3db deployed; all six receipts verified using da7909d. HackerNoon story submitted for editorial review on 26 Dec (status: in editorial). Contest entry recorded automatically via sponsored tags. Publication and organiser reply pending. Started 26 Dec 2026. **Publish target: 29–30 Dec 2026** (organizer deadline 5 Jan 2027).
+**Status:** Agent fixes 350d3db (single write) and the warning-attribution fix deployed; all seven receipts verified (`scripts/verify-nosana.mjs`, latest pin). A6108 rerun `a-flood-r-A6108-1798314022756` names the Environment Agency correctly — receipt `6nw_zO6qnh-rVsYmBsFGURBnJzJ9P7Vpnbi03K8mHoc`, block 2,070,724. HackerNoon story submitted for editorial review on 26 Dec (status: in editorial). Contest entry recorded automatically via sponsored tags. Publication and organiser reply pending. Started 26 Dec 2026. **Publish target: 29–30 Dec 2026** (organizer deadline 5 Jan 2027).
 Draft article: `docs/nosana-hackernoon-update-draft.md`. Shipped proof-run records are in Phase 0.
 
 Design rules imported from prior post-mortems (see `docs/execution-log.md` neighbours in other
