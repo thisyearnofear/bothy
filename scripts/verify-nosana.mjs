@@ -8,6 +8,10 @@ const cases = [
   ["a-backtest-r-A66-1798297275461", "6NLzS02HaRmI0PAdd2ZtyglwzdeXdo7RTkVUEysKKYA"],
   ["a-flood-r-A6108-1798297298709", "E8MtlcmchrZUTr7mkE8kUfP2fXfrH5IuKDL12muy7ig"],
   ["a-live-r-A5094-1798297321492", "TLNaAf4Fp5CNf3WLri-AVxkykMGhO11BX9_RTkxRf0E"],
+  // After the single-write fix (350d3db).
+  ["a-backtest-r-A66-1798300401939", "tft7Sn-TJyZF_rEzXli7xYs0pVJ6lF6STRR9iG6hXy0"],
+  ["a-flood-r-A6108-1798300419579", "wRGqVT3LsIiXScJouDt3s5n97gd_38dfz0E3b6sqCgk"],
+  ["a-live-r-A5094-1798300437637", "wt9VVdSI_8JRP2WkAYuIT0iyY47WPhAzCPUhd9_4XxI"],
 ];
 
 async function read(url) {
@@ -40,7 +44,7 @@ async function verify(id, tx) {
   assert.equal(digest(record), receipt.digest, "public record does not match receipt");
   // Negative control: change only a local copy, never the public record.
   assert.notEqual(digest({ ...record, draft: record.draft + "!" }), receipt.digest);
-  console.log(`${record.routeId} | block ${status.block_height} | original MATCH | edited copy REJECTED`);
+  console.log(`${id} | block ${status.block_height} | original MATCH | edited copy REJECTED`);
 }
 
 for (const [id, tx] of cases) {
